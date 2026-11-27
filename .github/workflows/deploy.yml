@@ -19,15 +19,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Buscar carpeta del proyecto Flutter
+        id: proj
+        run: |
+          FILE=$(find . -name pubspec.yaml -not -path '*/.*' | sort | head -1)
+          if [ -z "$FILE" ]; then
+            echo "No se encontro pubspec.yaml en el repositorio. Archivos:"
+            git ls-files | head -50
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Proyecto en: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - run: flutter build web --release --base-href "/Pok-dex-CRUD-con-Flutter-y-PokeAPI/"
+
+      - name: flutter pub get
+        run: flutter pub get
+        working-directory: ${{ steps.proj.outputs.dir }}
+
+      - name: flutter build web
+        run: flutter build web --release --base-href "/Pok-dex-CRUD-con-Flutter-y-PokeAPI/"
+        working-directory: ${{ steps.proj.outputs.dir }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: ${{ steps.proj.outputs.dir }}/build/web
 
   deploy:
     needs: build
